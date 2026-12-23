@@ -1,57 +1,91 @@
+import base64
+import io
 import os
-import uuid
 
-import numpy as np
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 from tensorflow.keras.models import load_model
-from tensorflow.keras.utils import img_to_array, load_img
+
+from preprocess import ALLOWED_EXT, InvalidImageError, process
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "models", "pneu_cnn_model.h5")
-UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads")
-ALLOWED_EXT = {".jpg", ".jpeg", ".png"}
-IMG_SIZE = (500, 500)  # must match what the model was trained on
-
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+MAX_UPLOAD_MB = 25
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 model = load_model(MODEL_PATH, compile=False)
 
 
-def predict_image(path):
-    """Return (label, pneumonia_probability) for one X-ray image file."""
-    img = load_img(path, target_size=IMG_SIZE, color_mode="grayscale")
-    x = img_to_array(img) / 255.0
-    x = np.expand_dims(x, axis=0)
-    prob = float(model.predict(x, verbose=0)[0][0])
-    return ("Positive" if prob >= 0.5 else "Negative"), prob
+def data_uri(img):
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def run_model(tensor):
+    """Return the probability (0-1) that the X-ray shows pneumonia."""
+    return float(model.predict(tensor, verbose=0)[0][0])
+
+
+def analyse(file_storage):
+    """Read an upload, adapt it to the model input, predict. Raises InvalidImageError."""
+    if file_storage is None or file_storage.filename == "":
+        raise InvalidImageError("Please choose an X-ray image first.")
+    processed = process(file_storage.read(), file_storage.filename)
+    prob = run_model(processed.tensor)
+    return processed, prob
+
+
+def build_result(processed, prob):
+    positive = prob >= 0.5
+    return {
+        "positive": positive,
+        "label": "Pneumonia likely" if positive else "No pneumonia detected",
+        "probability": round(prob * 100, 1),
+        "confidence": round(max(prob, 1 - prob) * 100, 1),
+        "original_size": f"{processed.original_size[0]} x {processed.original_size[1]}",
+        "source": processed.source,
+        "steps": processed.steps,
+        "warnings": processed.warnings,
+    }
 
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    if request.method == "GET":
-        return render_template("index.html")
+    ctx = {"accept": ",".join(sorted(ALLOWED_EXT)) + ",image/*", "max_mb": MAX_UPLOAD_MB}
+    if request.method == "POST":
+        try:
+            processed, prob = analyse(request.files.get("imagefile"))
+        except InvalidImageError as exc:
+            ctx["error"] = str(exc)
+        else:
+            ctx["result"] = build_result(processed, prob)
+            ctx["original_img"] = data_uri(processed.display)
+            ctx["model_img"] = data_uri(processed.model_input)
+    return render_template("index.html", **ctx)
 
-    file = request.files.get("imagefile")
-    if file is None or file.filename == "":
-        return render_template("index.html", error="Please choose an image file.")
 
-    ext = os.path.splitext(file.filename)[1].lower()
-    if ext not in ALLOWED_EXT:
-        return render_template("index.html", error="Please upload a .jpg, .jpeg or .png image.")
+@app.route("/api/predict", methods=["POST"])
+def api_predict():
+    """JSON endpoint: curl -F imagefile=@xray.png http://127.0.0.1:5000/api/predict"""
+    try:
+        processed, prob = analyse(request.files.get("imagefile"))
+    except InvalidImageError as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify(build_result(processed, prob))
 
-    # Never trust the user's filename: save under a random name.
-    name = f"{uuid.uuid4().hex}{ext}"
-    path = os.path.join(UPLOAD_DIR, name)
-    file.save(path)
 
-    label, prob = predict_image(path)
+@app.errorhandler(413)
+def too_large(_):
     return render_template(
         "index.html",
-        prediction=f"{label} ({prob * 100:.2f}%)",
-        imagePath=f"static/uploads/{name}",
-    )
+        accept=",".join(sorted(ALLOWED_EXT)) + ",image/*",
+        max_mb=MAX_UPLOAD_MB,
+        error=f"File is too large (limit {MAX_UPLOAD_MB} MB).",
+    ), 413
 
 
 if __name__ == "__main__":
-    app.run(port=5000, debug=True)
+    # Debug mode reloads the app (and TensorFlow) twice; enable only when editing code:
+    #   set FLASK_DEBUG=1   (Windows)   /   export FLASK_DEBUG=1   (macOS/Linux)
+    app.run(port=5000, debug=os.environ.get("FLASK_DEBUG") == "1")
