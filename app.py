@@ -1,56 +1,71 @@
+import base64
+import io
 import os
-import uuid
 
-import numpy as np
-from flask import Flask, render_template, request
-from tensorflow.keras.models import load_model
-from tensorflow.keras.utils import img_to_array, load_img
+from flask import Flask, jsonify, render_template, request
+from PIL import UnidentifiedImageError
+
+from pneumo.predictor import Predictor
+from pneumo.preprocess import ALLOWED_EXT
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "models", "pneu_cnn_model.h5")
-UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads")
-ALLOWED_EXT = {".jpg", ".jpeg", ".png"}
-IMG_SIZE = (500, 500)  # must match what the model was trained on
-
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+MODEL_DIR = os.environ.get("MODEL_DIR", os.path.join(BASE_DIR, "models"))
 
 app = Flask(__name__)
-model = load_model(MODEL_PATH, compile=False)
+app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024  # 15 MB
+predictor = Predictor(MODEL_DIR)
 
 
-def predict_image(path):
-    """Return (label, pneumonia_probability) for one X-ray image file."""
-    img = load_img(path, target_size=IMG_SIZE, color_mode="grayscale")
-    x = img_to_array(img) / 255.0
-    x = np.expand_dims(x, axis=0)
-    prob = float(model.predict(x, verbose=0)[0][0])
-    return ("Positive" if prob >= 0.5 else "Negative"), prob
+def _data_uri(pil_img, fmt="PNG"):
+    buf = io.BytesIO()
+    pil_img.save(buf, format=fmt)
+    return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _run(file):
+    """Validate the upload and predict. Returns (result_dict, error_message)."""
+    if file is None or file.filename == "":
+        return None, "Please choose an image file."
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED_EXT:
+        return None, "Please upload an image (JPG, PNG, BMP, TIFF or WebP)."
+    data = file.read()
+    try:
+        r = predictor.predict(data)
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None, "That file could not be read as an image."
+    r["filename"] = file.filename
+    return r, None
 
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    if request.method == "GET":
-        return render_template("index.html")
+    ctx = {"model": predictor.meta}
+    if request.method == "POST":
+        r, err = _run(request.files.get("imagefile"))
+        if err:
+            ctx["error"] = err
+        else:
+            ctx["result"] = {
+                **{k: r[k] for k in ("label", "probability", "threshold", "warnings", "filename")},
+                "input_img": _data_uri(r["model_input"]),
+                "cam_img": _data_uri(r["gradcam"]),
+            }
+    return render_template("index.html", **ctx)
 
-    file = request.files.get("imagefile")
-    if file is None or file.filename == "":
-        return render_template("index.html", error="Please choose an image file.")
 
-    ext = os.path.splitext(file.filename)[1].lower()
-    if ext not in ALLOWED_EXT:
-        return render_template("index.html", error="Please upload a .jpg, .jpeg or .png image.")
+@app.route("/api/predict", methods=["POST"])
+def api_predict():
+    r, err = _run(request.files.get("imagefile"))
+    if err:
+        return jsonify({"error": err}), 400
+    return jsonify({k: r[k] for k in ("label", "probability", "threshold", "warnings")})
 
-    # Never trust the user's filename: save under a random name.
-    name = f"{uuid.uuid4().hex}{ext}"
-    path = os.path.join(UPLOAD_DIR, name)
-    file.save(path)
 
-    label, prob = predict_image(path)
-    return render_template(
-        "index.html",
-        prediction=f"{label} ({prob * 100:.2f}%)",
-        imagePath=f"static/uploads/{name}",
-    )
+@app.errorhandler(413)
+def too_large(_):
+    return render_template("index.html", model=predictor.meta,
+                           error="That file is too large (max 15 MB)."), 413
 
 
 if __name__ == "__main__":

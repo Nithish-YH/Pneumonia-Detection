@@ -2,3 +2,5 @@ flask>=3.0
 tensorflow>=2.16
 numpy
 pillow
+scikit-learn
+matplotlib

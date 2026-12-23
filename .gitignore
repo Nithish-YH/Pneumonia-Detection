@@ -4,5 +4,7 @@ __pycache__/
 venv/
 .env
 .DS_Store
-static/uploads/*
-!static/uploads/.gitkeep
+cache/
+models/best_*.keras
+models_*/best_*.keras
+reports/**/test_probs.npy
