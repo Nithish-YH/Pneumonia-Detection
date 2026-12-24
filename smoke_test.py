@@ -13,10 +13,10 @@ correct = 0
 for f in samples:
     r = predictor.predict(f)
     name = os.path.basename(f)
-    truth = "Normal" if name.startswith("IM-") else "Pneumonia"
+    truth = "Normal" if name.startswith("IM-") else "Pneumonia" if name.startswith("person") else "?"
     correct += r["label"] == truth
     print(f"{name:28s} truth {truth:9s} pred {r['label']:9s} p={r['probability']:.3f}")
-print(f"{correct}/{len(samples)} sample images correct")
+print(f"{correct}/{sum(not os.path.basename(f).startswith('stat') for f in samples)} labelled sample images correct")
 
 c = app.test_client()
 assert c.get("/").status_code == 200

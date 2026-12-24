@@ -1,0 +1,107 @@
+{
+  "model": "MobileNetV2 (transfer learning)",
+  "overall": {
+    "n": 1810,
+    "normal": 1460,
+    "pneumonia": 350,
+    "roc_auc": 0.9911,
+    "at_chosen_threshold": {
+      "threshold": 0.4416,
+      "accuracy": 0.9558,
+      "recall_sensitivity": 0.9571,
+      "specificity": 0.9555,
+      "precision": 0.8375,
+      "f1": 0.8933,
+      "confusion_matrix": {
+        "tn": 1395,
+        "fp": 65,
+        "fn": 15,
+        "tp": 335
+      }
+    },
+    "at_0.5": {
+      "threshold": 0.5,
+      "accuracy": 0.9569,
+      "recall_sensitivity": 0.9514,
+      "specificity": 0.9582,
+      "precision": 0.8452,
+      "f1": 0.8952,
+      "confusion_matrix": {
+        "tn": 1399,
+        "fp": 61,
+        "fn": 17,
+        "tp": 333
+      }
+    }
+  },
+  "by_source": {
+    "COVID-19_Radiography_Dataset": {
+      "n": 1246,
+      "normal": 1246,
+      "pneumonia": 0,
+      "roc_auc": null,
+      "at_chosen_threshold": {
+        "threshold": 0.4416,
+        "accuracy": 1.0,
+        "recall_sensitivity": 0.0,
+        "specificity": 1.0,
+        "precision": 0.0,
+        "f1": 0.0,
+        "confusion_matrix": {
+          "tn": 1246,
+          "fp": 0,
+          "fn": 0,
+          "tp": 0
+        }
+      },
+      "at_0.5": {
+        "threshold": 0.5,
+        "accuracy": 1.0,
+        "recall_sensitivity": 0.0,
+        "specificity": 1.0,
+        "precision": 0.0,
+        "f1": 0.0,
+        "confusion_matrix": {
+          "tn": 1246,
+          "fp": 0,
+          "fn": 0,
+          "tp": 0
+        }
+      }
+    },
+    "chest_xray": {
+      "n": 564,
+      "normal": 214,
+      "pneumonia": 350,
+      "roc_auc": 0.9392,
+      "at_chosen_threshold": {
+        "threshold": 0.4416,
+        "accuracy": 0.8582,
+        "recall_sensitivity": 0.9571,
+        "specificity": 0.6963,
+        "precision": 0.8375,
+        "f1": 0.8933,
+        "confusion_matrix": {
+          "tn": 149,
+          "fp": 65,
+          "fn": 15,
+          "tp": 335
+        }
+      },
+      "at_0.5": {
+        "threshold": 0.5,
+        "accuracy": 0.8617,
+        "recall_sensitivity": 0.9514,
+        "specificity": 0.715,
+        "precision": 0.8452,
+        "f1": 0.8952,
+        "confusion_matrix": {
+          "tn": 153,
+          "fp": 61,
+          "fn": 17,
+          "tp": 333
+        }
+      }
+    }
+  }
+}

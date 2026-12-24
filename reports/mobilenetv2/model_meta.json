@@ -1,0 +1,69 @@
+{
+  "name": "MobileNetV2 (transfer learning)",
+  "arch": "mobilenetv2",
+  "img_size": 224,
+  "scale_in_model": true,
+  "threshold": 0.4415999948978424,
+  "min_recall_target": 0.95,
+  "gradcam_layer": "out_relu",
+  "params": 2259265,
+  "epochs_run": 10,
+  "train_minutes": 14.4,
+  "data": {
+    "size": 224,
+    "roots": [
+      "/kaggle/input/datasets/paultimothymooney/chest-xray-pneumonia/chest_xray",
+      "/kaggle/input/datasets/tawsifurrahman/covid19-radiography-database/COVID-19_Radiography_Dataset"
+    ],
+    "dedupe": {
+      "scanned": 23249,
+      "unique": 13758,
+      "duplicates_removed": 9482,
+      "label_conflicts_dropped": 9
+    },
+    "splits": {
+      "train": {
+        "n": 10173,
+        "normal": 7088,
+        "pneumonia": 3085,
+        "by_source": {
+          "COVID-19_Radiography_Dataset": 5994,
+          "chest_xray": 4179
+        }
+      },
+      "val": {
+        "n": 1775,
+        "normal": 1267,
+        "pneumonia": 508,
+        "by_source": {
+          "COVID-19_Radiography_Dataset": 1065,
+          "chest_xray": 710
+        }
+      },
+      "test": {
+        "n": 1810,
+        "normal": 1460,
+        "pneumonia": 350,
+        "by_source": {
+          "COVID-19_Radiography_Dataset": 1246,
+          "chest_xray": 564
+        }
+      }
+    }
+  },
+  "test_metrics": {
+    "threshold": 0.4416,
+    "accuracy": 0.9558,
+    "recall_sensitivity": 0.9571,
+    "specificity": 0.9555,
+    "precision": 0.8375,
+    "f1": 0.8933,
+    "confusion_matrix": {
+      "tn": 1395,
+      "fp": 65,
+      "fn": 15,
+      "tp": 335
+    },
+    "roc_auc": 0.9911
+  }
+}

@@ -22,12 +22,48 @@ A deep-learning pipeline and web app that classifies a chest X-ray as **Normal**
 
 ## Results
 
-_To be filled in after training (see `reports/`)._
+The custom CNN has 1.17M parameters and trained for 23 epochs, about 35 minutes on a Kaggle T4. The decision
+threshold (0.80) was chosen on validation data to reach at least 95% recall.
 
-| Model | ROC-AUC | Recall | Specificity | Precision | F1 |
-|---|---|---|---|---|---|
-| Custom CNN | – | – | – | – | – |
-| MobileNetV2 (transfer) | – | – | – | – | – |
+**Headline: the official Kermany test set (564 images after de-duplication).** Both classes
+here come from the same hospital, so the model has to tell pneumonia from normal
+within one source.
+
+| Model | ROC-AUC | Recall | Specificity | Precision | F1 | Accuracy |
+|---|---|---|---|---|---|---|
+| **Custom CNN** | **0.969** | **98.9%** | **77.1%** | **87.6%** | **0.929** | **90.6%** |
+| MobileNetV2 (transfer) | 0.939 | 95.7% | 69.6% | 83.8% | 0.893 | 85.8% |
+
+The CNN missed only 4 of 350 pneumonia cases. Most of its errors are false alarms on normal
+X-rays, which is the trade-off you want for screening. The full test set, which adds 1,246
+adult normal X-rays, gives a ROC-AUC of 0.995 and 97.1% accuracy. Those extra images are all
+normal, so the per-source numbers above are the fair measure.
+
+<p>
+<img src="reports/cnn/confusion_matrix.png" width="32%">
+<img src="reports/cnn/roc_curve.png" width="32%">
+</p>
+
+![training curves](reports/cnn/training_curves.png)
+
+### What the data audit found
+
+Before de-duplication there were 23,249 images; after it there were 13,758 unique ones
+(`reports/data_manifest.json`).
+- The Kaggle download contains a nested second copy of the whole dataset.
+- **All 1,345 viral-pneumonia images in the COVID-19 Radiography Database matched Kermany
+  images** (that database took them from Kermany). Without perceptual-hash de-duplication,
+  copies of test images could have ended up in training and inflated the test scores.
+
+### Limitations
+
+- After de-duplication, the second dataset adds only *normal adult* X-rays. Every pneumonia
+  case is therefore pediatric (Kermany), and the model may lean towards "Normal" for adult
+  X-rays. Fixing this needs adult pneumonia data, for example the RSNA Pneumonia Detection
+  Challenge.
+- Validation AUC (about 0.999) is higher than Kermany test AUC (0.969). This matches the known
+  shift between the Kermany train and test sets.
+- This is a study project, not a clinical tool.
 
 ## How it works
 
