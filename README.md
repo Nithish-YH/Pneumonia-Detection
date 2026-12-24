@@ -65,6 +65,10 @@ Before de-duplication there were 23,249 images; after it there were 13,758 uniqu
   shift between the Kermany train and test sets.
 - This is a study project, not a clinical tool.
 
+## Project report
+
+A plain-language report covers how to run and reproduce the project, the system design, why each choice was made, exact results and split ratios, and what every metric means. It's in [docs/Pneumonia_Detection_Project_Report.pdf](docs/Pneumonia_Detection_Project_Report.pdf), and there's an [editable Word version](docs/Pneumonia_Detection_Project_Report.docx).
+
 ## How it works
 
 ```
