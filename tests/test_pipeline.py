@@ -108,6 +108,31 @@ def main():
                        content_type="multipart/form-data")
             assert r.status_code == 200, r.data
             print("api:", r.get_json())
+        # DICOM, 16-bit MONOCHROME1 (inverted) like many hospital systems produce
+        import pydicom
+        from pydicom.dataset import FileMetaDataset
+        from pydicom.uid import ExplicitVRLittleEndian, generate_uid
+        meta = FileMetaDataset()
+        meta.MediaStorageSOPClassUID = "1.2.840.10008.5.1.4.1.1.1.1"
+        meta.MediaStorageSOPInstanceUID = generate_uid()
+        meta.TransferSyntaxUID = ExplicitVRLittleEndian
+        ds = pydicom.Dataset()
+        ds.file_meta = meta
+        ds.Modality, ds.SOPInstanceUID = "DX", meta.MediaStorageSOPInstanceUID
+        px = (4000 - np.asarray(fake_xray(1, 200), np.uint16) * 15).astype(np.uint16)
+        ds.Rows, ds.Columns = px.shape
+        ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, "MONOCHROME1"
+        ds.BitsAllocated, ds.BitsStored, ds.HighBit, ds.PixelRepresentation = 16, 12, 11, 0
+        ds.PixelData = px.tobytes()
+        b = io.BytesIO()
+        pydicom.dcmwrite(b, ds, enforce_file_format=True)
+        r = c.post("/api/predict", data={"imagefile": (io.BytesIO(b.getvalue()), "scan.dcm")},
+                   content_type="multipart/form-data")
+        assert r.status_code == 200, r.data
+        print("dicom:", r.get_json())
+        from pneumo.preprocess import open_image
+        assert np.asarray(open_image(b.getvalue())).mean() < 128  # inverted back: dark background
+
         r = c.post("/", data={"imagefile": (io.BytesIO(b"not an image"), "x.png")},
                    content_type="multipart/form-data")
         assert b"could not be read" in r.data

@@ -44,10 +44,14 @@ class Predictor:
             warnings.append("This looks like a colour photo, not a chest X-ray. "
                             "The result is probably meaningless.")
         w, h = img.size
+        if min(w, h) < 32:
+            raise ValueError("image too small")
         if min(w, h) < 128:
             warnings.append(f"The image is very small ({w}x{h}); results may be unreliable.")
 
         gray = preprocess(img, self.size)
+        if float(gray.std()) < 12:
+            warnings.append("Very low contrast. This may not be a usable X-ray.")
         x = self._batch(gray)
         prob = float(self.model.predict(x, verbose=0)[0][0])
         cam = self.cam.heatmap(x)

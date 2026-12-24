@@ -3,7 +3,6 @@ import io
 import os
 
 from flask import Flask, jsonify, render_template, request
-from PIL import UnidentifiedImageError
 
 from pneumo.predictor import Predictor
 from pneumo.preprocess import ALLOWED_EXT
@@ -28,11 +27,15 @@ def _run(file):
         return None, "Please choose an image file."
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in ALLOWED_EXT:
-        return None, "Please upload an image (JPG, PNG, BMP, TIFF or WebP)."
+        return None, "Please upload an image (JPG, PNG, BMP, TIFF, WebP or DICOM)."
     data = file.read()
     try:
         r = predictor.predict(data)
-    except (UnidentifiedImageError, OSError, ValueError):
+    except ValueError as e:
+        if "too small" in str(e):
+            return None, "The image is too small to analyse."
+        return None, "That file could not be read as an image."
+    except Exception:
         return None, "That file could not be read as an image."
     r["filename"] = file.filename
     return r, None

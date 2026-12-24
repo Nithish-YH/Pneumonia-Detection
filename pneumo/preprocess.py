@@ -16,7 +16,9 @@ import io
 import numpy as np
 from PIL import Image, ImageOps
 
-ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
+DICOM_EXT = {".dcm", ".dicom"}
+ALLOWED_EXT = IMAGE_EXT | DICOM_EXT  # accepted by the web app
 
 
 def _to_grayscale(img: Image.Image) -> Image.Image:
@@ -32,11 +34,44 @@ def _to_grayscale(img: Image.Image) -> Image.Image:
     return img.convert("L")
 
 
+def _is_dicom(data: bytes) -> bool:
+    return len(data) > 132 and data[128:132] == b"DICM"
+
+
+def _read_dicom(data: bytes) -> Image.Image:
+    """DICOM (hospital format): apply the stored window/level, fix MONOCHROME1, scale to 8-bit."""
+    import pydicom
+    ds = pydicom.dcmread(io.BytesIO(data))
+    arr = ds.pixel_array
+    if arr.ndim == 3:
+        arr = arr[0] if int(ds.get("SamplesPerPixel", 1)) == 1 else arr.mean(axis=-1)
+    try:
+        try:
+            from pydicom.pixels import apply_voi_lut
+        except ImportError:
+            from pydicom.pixel_data_handlers.util import apply_voi_lut
+        arr = apply_voi_lut(arr, ds)
+    except Exception:
+        pass
+    arr = np.asarray(arr, dtype=np.float32)
+    if str(ds.get("PhotometricInterpretation", "")) == "MONOCHROME1":
+        arr = arr.max() - arr  # MONOCHROME1 stores bright as low values
+    lo, hi = np.percentile(arr, [0.5, 99.5])
+    arr = np.clip((arr - lo) / max(hi - lo, 1e-6), 0, 1) * 255
+    return Image.fromarray(arr.astype(np.uint8), mode="L")
+
+
 def open_image(src) -> Image.Image:
-    """Open a path, bytes or file-like object as a PIL image."""
-    if isinstance(src, (bytes, bytearray)):
-        src = io.BytesIO(src)
-    img = Image.open(src)
+    """Open a path, bytes or file-like object (any image format or DICOM) as a PIL image."""
+    if isinstance(src, str):
+        with open(src, "rb") as f:
+            src = f.read()
+    elif hasattr(src, "read"):
+        src = src.read()
+    data = bytes(src)
+    if _is_dicom(data):
+        return _read_dicom(data)
+    img = Image.open(io.BytesIO(data))
     img.load()
     return img
 

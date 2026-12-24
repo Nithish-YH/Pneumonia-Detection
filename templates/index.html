@@ -69,9 +69,9 @@
 <main class="wrap">
   <form class="card" method="post" enctype="multipart/form-data" id="form">
     <label class="drop" id="drop">
-      <input type="file" name="imagefile" id="file" accept="image/*" required>
+      <input type="file" name="imagefile" id="file" accept="image/*,.dcm,.dicom" required>
       <div><strong>Choose a chest X-ray</strong> or drag it here</div>
-      <div class="hint">JPG, PNG, BMP, TIFF or WebP · any size; it's converted to the model's input automatically</div>
+      <div class="hint">JPG, PNG, BMP, TIFF, WebP or DICOM · any size; it's converted to the model's input automatically</div>
       <img id="preview" alt="preview">
     </label>
     <button type="submit" id="go">Analyse X-ray</button>
