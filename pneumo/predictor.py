@@ -26,7 +26,7 @@ class Predictor:
         else:
             self.model = keras.models.load_model(
                 os.path.join(model_dir, "pneu_cnn_model.h5"), compile=False)
-            self.meta = {"name": "Baseline CNN (inherited)", "img_size": 500,
+            self.meta = {"name": "Baseline CNN (2025 team project)", "img_size": 500,
                          "scale_in_model": False, "threshold": 0.5, "gradcam_layer": None,
                          "test_metrics": None}
         self.size = self.meta["img_size"]

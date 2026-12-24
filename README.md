@@ -133,9 +133,8 @@ python tests/test_pipeline.py   # full pipeline on synthetic data
   `tawsifurrahman/covid19-radiography-database`. Only the Normal and Viral Pneumonia classes
   are used.
 
-## Acknowledgements
+## Project history
 
-This started from [Noothan-am/Pneumonia-detection](https://github.com/Noothan-am/Pneumonia-detection).
-Its baseline CNN (`models/pneu_cnn_model.h5`) and original Flask app were the starting point.
-The training and evaluation pipeline, data handling, Grad-CAM, preprocessing and UI in this
-repository are new.
+This project began as a B.E. team project in 2025, which produced the baseline model
+`models/pneu_cnn_model.h5` and the first Flask app. Since then I have rebuilt it individually: the
+training and evaluation pipeline, data audit, Grad-CAM, preprocessing, web app and report are all new.
