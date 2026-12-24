@@ -107,6 +107,7 @@
   {% set m = model.test_metrics %}
   <section class="card">
     <h2>How this model performed on held-out test images</h2>
+    <p class="note" style="margin-top:-6px">{{ model.test_metrics_on or "" }}</p>
     <div class="metrics">
       <div class="metric"><div class="v">{{ "%.1f"|format(m.recall_sensitivity * 100) }}%</div><div class="k">Recall (pneumonia caught)</div></div>
       <div class="metric"><div class="v">{{ "%.1f"|format(m.specificity * 100) }}%</div><div class="k">Specificity</div></div>

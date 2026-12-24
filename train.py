@@ -106,8 +106,12 @@ def main():
         json.dump({k: [float(v) for v in vs] for k, vs in hist.history.items()}, f)
 
     results = evaluate(model, meta, cache, report_dir, hist.history)
-    meta["test_metrics"] = results["overall"]["at_chosen_threshold"] | {
-        "roc_auc": results["overall"]["roc_auc"]}
+    # Headline = the largest test source that contains BOTH classes (a source with only
+    # normal images would make the overall numbers look better than they are).
+    fair = [(r["n"], s, r) for s, r in results["by_source"].items() if r["roc_auc"] is not None]
+    n, src, r = max(fair) if fair else (results["overall"]["n"], "all sources", results["overall"])
+    meta["test_metrics"] = r["at_chosen_threshold"] | {"roc_auc": r["roc_auc"]}
+    meta["test_metrics_on"] = f"{src} test set ({n} images)"
     with open(os.path.join(a.model_dir, "model_meta.json"), "w") as f:
         json.dump(meta, f, indent=2)
     print(f"Saved {model_path} and model_meta.json; reports in {report_dir}")

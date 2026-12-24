@@ -53,17 +53,18 @@
   },
   "test_metrics": {
     "threshold": 0.798,
-    "accuracy": 0.9707,
+    "accuracy": 0.906,
     "recall_sensitivity": 0.9886,
-    "specificity": 0.9664,
+    "specificity": 0.771,
     "precision": 0.8759,
     "f1": 0.9289,
     "confusion_matrix": {
-      "tn": 1411,
+      "tn": 165,
       "fp": 49,
       "fn": 4,
       "tp": 346
     },
-    "roc_auc": 0.9954
-  }
+    "roc_auc": 0.9688
+  },
+  "test_metrics_on": "Kermany (chest_xray) test set (564 images)"
 }
